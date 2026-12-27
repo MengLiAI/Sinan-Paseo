@@ -1,0 +1,29 @@
+[Unit]
+Description=Sinan Codex identity check %i
+Requires=sinan-verify@%i.socket
+After=sinan-verify@%i.socket
+
+[Service]
+User=sinan-%i
+Group=sinan-%i
+WorkingDirectory=/var/lib/sinan-live/%i
+Environment=HOME=/var/lib/sinan-live/%i
+Environment=CODEX_HOME=/var/lib/sinan-live/%i/codex
+Environment=PATH=/opt/sinan-live/runtime/node_modules/.bin:/usr/bin:/bin
+ExecStart=/usr/bin/node /opt/sinan-live/tools/identity.mjs %i
+UMask=0077
+NoNewPrivileges=yes
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectSystem=strict
+ReadWritePaths=/var/lib/sinan-live/%i
+ProtectProc=invisible
+CapabilityBoundingSet=
+StateDirectory=sinan-live/guard-%i
+StateDirectoryMode=0711
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+MemoryMax=768M
+TasksMax=128
+Restart=on-failure
+RestartSec=5

@@ -1,0 +1,46 @@
+[Unit]
+Description=Sinan private Paseo %i
+After=network-online.target tailscaled.service
+Wants=network-online.target
+StartLimitIntervalSec=0
+
+[Service]
+User=sinan-%i
+Group=sinan-%i
+WorkingDirectory=/var/lib/sinan-live/%i
+Environment=HOME=/var/lib/sinan-live/%i
+Environment=PASEO_HOME=/var/lib/sinan-live/%i/paseo
+Environment=CODEX_HOME=/var/lib/sinan-live/%i/codex
+Environment=PASEO_RELAY_ENABLED=false
+Environment=PASEO_SERVICE_PROXY_ENABLED=false
+Environment=NO_UPDATE_NOTIFIER=1
+Environment=CI=1
+EnvironmentFile=/etc/sinan-live/%i/env
+ExecStart=/usr/bin/node /opt/sinan-live/runtime/node_modules/@getpaseo/cli/bin/paseo daemon run --home /var/lib/sinan-live/%i/paseo
+Restart=on-failure
+RestartSec=12s
+KillMode=control-group
+TimeoutStopSec=40
+UMask=0077
+PrivateTmp=yes
+PrivateDevices=yes
+NoNewPrivileges=yes
+ProtectHome=yes
+ProtectSystem=strict
+ReadWritePaths=/var/lib/sinan-live/%i
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+ProtectKernelLogs=yes
+ProtectClock=yes
+ProtectProc=invisible
+RestrictSUIDSGID=yes
+RestrictRealtime=yes
+CapabilityBoundingSet=
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX AF_NETLINK
+MemoryMax=4G
+CPUQuota=200%
+TasksMax=384
+
+[Install]
+WantedBy=multi-user.target

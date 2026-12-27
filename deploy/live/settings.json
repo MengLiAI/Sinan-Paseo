@@ -1,0 +1,8 @@
+{
+  "project": "个人工作区",
+  "port": 17680,
+  "model": "gpt-6.3-astra",
+  "slots": { "a": 17681, "b": 17682, "c": 17683, "d": 17684 },
+  "timeoutMs": 30000,
+  "capacity": 1
+}

@@ -1,0 +1,11 @@
+[Unit]
+Description=Sinan local account verification %i
+
+[Socket]
+ListenStream=/run/sinan-verify-%i.sock
+SocketMode=0600
+SocketUser=sinan-hub
+RemoveOnStop=yes
+
+[Install]
+WantedBy=sockets.target

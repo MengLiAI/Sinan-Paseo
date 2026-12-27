@@ -1,0 +1,32 @@
+#!/bin/bash
+set -euo pipefail
+export PATH=/usr/sbin:/usr/bin:/sbin:/bin
+[[ $EUID == 0 ]] || { echo '请通过 sudo 调用' >&2; exit 1; }
+cd /opt/sinan-live/tools
+case "${1:-info}" in
+  info)
+    printf '请在受信任的 Paseo 客户端添加服务器，使用 Tailscale 直连\nHost  %s\n' "$(tailscale ip -4)"
+    node --input-type=module -e 'import {ports} from "./paths.mjs"; for(const [k,p] of Object.entries(ports)) console.log(k.toUpperCase(),p)'
+    echo 'sudo /opt/sinan-live/bin/sinan login a  由本人依次登录各账号'
+    echo 'sudo /opt/sinan-live/bin/sinan status   核对服务与身份'
+    ;;
+  status) exec node smoke.mjs ;;
+  login|register)
+    [[ ${2:-} =~ ^[a-d]$ ]] || exit 2
+    exec flock -n /run/sinan-enroll.lock node enroll.mjs "$2" "$1"
+    ;;
+  copy)
+    [[ ! -t 1 && ${2:-} =~ ^(hub|[a-d])$ ]] || { echo '仅通过受信 SSH 管道复制到个人剪贴板' >&2; exit 2; }
+    systemctl is-active --quiet "sinan-live@$2.service"
+    if [[ $2 != hub ]]; then
+      test -f "/etc/sinan-live/$2/identity.json"
+      flock -n /run/sinan-enroll.lock node enroll.mjs "$2" check >/dev/null
+    fi
+    tr -d '\n' <"/etc/sinan-live/admin/$2"
+    ;;
+  mac)
+    read -r algorithm key _ </etc/ssh/ssh_host_ed25519_key.pub
+    exec node launcher.mjs "$(tailscale ip -4)" "$algorithm" "$key" "$(hostname)" "${SUDO_USER:?}" "${2:-default}"
+    ;;
+  *) echo '可用操作 info、login、register、status、copy、mac' >&2; exit 2 ;;
+esac
