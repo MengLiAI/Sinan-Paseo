@@ -19,12 +19,33 @@ export async function localIP() {
   return ip;
 }
 
-export async function identify(ip) {
+function current(node) {
+  return node && !node.Expired &&
+    (!Object.hasOwn(node, 'MachineAuthorized') || node.MachineAuthorized === true) &&
+    (node.KeyExpiry === undefined ||
+    (typeof node.KeyExpiry === 'string' && Date.parse(node.KeyExpiry) > Date.now()));
+}
+
+export async function identify(ip, query = run) {
   if (!privateIP(ip)) throw new Error('设备地址无效');
-  const { stdout } = await run('/usr/bin/tailscale', ['whois', '--json', ip], { timeout: 4000 });
+  const { stdout } = await query('/usr/bin/tailscale', ['whois', '--json', ip], { timeout: 4000 });
   const node = JSON.parse(stdout).Node;
-  if (node?.MachineAuthorized !== true || node.Expired || !node.Addresses?.includes(ip + '/32') ||
+  if (!current(node) || !Array.isArray(node.Addresses) || !node.Addresses.includes(ip + '/32') ||
       typeof node.StableID !== 'string' || !node.StableID.trim()) throw new Error('无法确认设备身份');
+  // 部分版本对已连接的对端也省略该字段。仅在当前网络映射能独立确认同一在线节点时接受。
+  if (node.MachineAuthorized !== true) {
+    if (typeof node.Key !== 'string' || !node.Key.trim())
+      throw new Error('无法确认设备身份');
+    const status = await query('/usr/bin/tailscale', ['status', '--json'], { timeout: 4000, maxBuffer: 4 * 1024 * 1024 });
+    const net = JSON.parse(status.stdout);
+    const peer = net.Peer?.[node.Key];
+    if (net.BackendState !== 'Running' || !current(peer) || peer.Online !== true ||
+        peer.InNetworkMap !== true || peer.ID !== node.StableID || peer.ID === net.Self?.ID ||
+        (peer.PublicKey !== undefined && peer.PublicKey !== node.Key) ||
+        !Array.isArray(peer.TailscaleIPs) || !peer.TailscaleIPs.includes(ip)) {
+      throw new Error('无法确认设备身份');
+    }
+  }
   return node.StableID;
 }
 

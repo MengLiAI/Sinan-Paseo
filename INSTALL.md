@@ -1,4 +1,4 @@
-# 司南安装指南 · v0.4.0
+# 司南安装指南 · v0.4.1
 
 一次只安装一个指定角色。已有中枢的普通客户端请看最后一节。不要在同一 Paseo 客户端接入需要相互隔离的中枢与家庭 Windows。
 
@@ -18,7 +18,7 @@ git:MengLiAI/Sinan-Paseo:inbox
 ```
 
 ```powershell
-paseo plugin install git:MengLiAI/Sinan-Paseo:inbox --ref v0.4.0 --home "$HOME\.paseo"
+paseo plugin install git:MengLiAI/Sinan-Paseo:inbox --ref v0.4.1 --home "$HOME\.paseo"
 paseo plugin ls sinan-inbox --home "$HOME\.paseo"
 ```
 
@@ -34,7 +34,7 @@ paseo plugin ls sinan-inbox --home "$HOME\.paseo"
 在独立的本机 Paseo 设置 → 插件 → 插件来源填 `git:MengLiAI/Sinan-Paseo`，或使用 CLI。仅用于体验调度，不需要订阅。不要安装到已由安装包管理的中枢或仅收件的 Windows。未配置真实环境时使用内存模拟，重启后清空。
 
 ```bash
-paseo plugin install git:MengLiAI/Sinan-Paseo --ref v0.4.0 --home "$HOME/.paseo"
+paseo plugin install git:MengLiAI/Sinan-Paseo --ref v0.4.1 --home "$HOME/.paseo"
 paseo plugin ls sinan --home "$HOME/.paseo"
 ```
 
@@ -48,8 +48,8 @@ paseo plugin ls sinan --home "$HOME/.paseo"
 
 ```bash
 set -eu
-base=https://github.com/MengLiAI/Sinan-Paseo/releases/download/v0.4.0
-file=Sinan-Linux-0.4.0.run
+base=https://github.com/MengLiAI/Sinan-Paseo/releases/download/v0.4.1
+file=Sinan-Linux-0.4.1.run
 curl -fLsS --proto '=https' --proto-redir '=https' -o "$file" "$base/$file"
 curl -fLsS --proto '=https' --proto-redir '=https' -o SHA256SUMS "$base/SHA256SUMS"
 grep -E '^[a-f0-9]{64}  Sinan-Linux-0\.4\.0\.run$' SHA256SUMS | sha256sum -c -
@@ -60,7 +60,7 @@ bash "$file" --check --accounts 6
 示例为 6 个账号，按实际数量修改预检和安装命令中的数字。安装需要管理员权限，请确认主机和端口后执行。
 
 ```bash
-sudo bash Sinan-Linux-0.4.0.run --accounts 6
+sudo bash Sinan-Linux-0.4.1.run --accounts 6
 ```
 
 - `--accounts N` 接受正整数。按顺序创建 A 到 Z，之后是 ACCT27、ACCT28 等。默认中枢端口为 17680，执行端依次分配，始终跳过收件箱的 17685。以 6 个为例，E 使用 17686，F 使用 17687。省略参数时使用 [settings.json](deploy/live/settings.json) 的示例清单。实际容量受空闲端口、系统资源及账号使用资格限制。
@@ -93,13 +93,15 @@ sudo /opt/sinan-live/bin/sinan revoke "${DEVICE:?}"
 
 私网入口只转发列入清单、地址和 Tailscale 节点身份均匹配的服务连接。每次新连接核对来源，身份服务不可用时拒绝连接。Paseo 继续验证本服务密码。清单只保存设备地址、节点标识和服务名。地址变化后先撤销旧条目，再核对设备并发放授权。清单控制设备到服务的访问，同机用户共享设备身份。回环访问、主机管理员和独立 SSH 隧道不经过此网关，请保护主机本身，禁止其他代理及公网转发。
 
+0.4.1 兼容部分 Tailscale 版本在 `whois --json` 中省略 `MachineAuthorized` 的情况。此时请保持目标设备在线。主机还会使用 `tailscale status --json` 核对当前网络映射中的公钥、稳定节点标识与私网地址。明确拒绝、过期、查询失败或身份不符时均不放行。此校验不会添加授权。
+
 ## 已有中枢的普通客户端
 
 无需安装本机插件。等管理员提供地址、端口和密码后，在受信设备用 [Paseo 添加服务器 → 直接连接](https://paseo.sh/docs/server/remote-access)。当前私网 HTTP 部署不勾选 SSL。打开「司南」手动选择账号或查看推荐。打开已有会话需要对应执行端的授权和独立密码。缺少授权时停止，客户端无法发起申请。
 
 ## 升级与停用
 
-- 安装器检测到完整实例后默认退出。显式升级使用 `sudo bash Sinan-Linux-0.4.0.run --upgrade`。请先核对发布来源和校验值，保留独立管理员 SSH 通道，确认没有在途任务或登录，并安排维护窗口。升级会重启司南服务并断开连接。沿用已安装的账号数、端口、工作区、密码和绑定。禁止在升级时改写账号数量。更改现有主机的账号数需要单独迁移。
-- 从旧版首次升级，原密码仍然有效，**远程设备需由管理员重新放行**。升级成功后核实每个 Paseo 只监听回环，私网同端口由 `sinan-gateway.service` 接管。先验证未授权设备被拒，再授权可信设备。若失败，保持私网入口关闭并检查本机监听和服务状态。插件启动失败会尝试回退旧插件与收件配置，工具、服务定义及数据库不自动回退。
+- 安装器检测到完整实例后默认退出。显式升级使用 `sudo bash Sinan-Linux-0.4.1.run --upgrade`。请先核对发布来源和校验值，保留独立管理员 SSH 通道，确认没有在途任务或登录，并安排维护窗口。升级会重启司南服务并断开连接。沿用已安装的账号数、端口、工作区、密码和绑定。禁止在升级时改写账号数量。更改现有主机的账号数需要单独迁移。
+- 从 0.4.0 升级保留原授权清单。首次从没有准入网关的版本升级，原密码仍然有效，**远程设备需由管理员重新放行**。升级成功后核实每个 Paseo 只监听回环，私网同端口由 `sinan-gateway.service` 接管。先验证未授权设备被拒，再授权可信设备。若失败，保持私网入口关闭并检查本机监听和服务状态。插件启动失败会尝试回退旧插件与收件配置，工具、服务定义及数据库不自动回退。
 - 收件服务默认关闭。网络隔离验收后，可在升级命令后加 `--inbox <收件设备的私网 IPv4>`，关闭用 `--inbox off`。收件设备与调度授权设备互斥。安装器不会修改防火墙或 Tailscale 策略。
 - 停用前先清点任务并保留数据。先停私网入口，在维护窗口停止调度端 `sinan-live@hub`、各执行端 `sinan-live@<名称>`、`sinan-verify@<名称>.socket` 与核验服务。保留账号和状态目录。
