@@ -1,0 +1,31 @@
+[Unit]
+Description=Sinan trusted devices
+After=network-online.target tailscaled.service sinan-live@hub.service
+Wants=network-online.target tailscaled.service
+StartLimitIntervalSec=0
+
+[Service]
+DynamicUser=yes
+SupplementaryGroups=sinan-live
+WorkingDirectory=/opt/sinan-live/tools
+ExecStart=/usr/bin/node /opt/sinan-live/tools/gateway.mjs
+ExecReload=/bin/kill -HUP $MAINPID
+Restart=on-failure
+RestartSec=5
+NoNewPrivileges=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectHome=yes
+ProtectSystem=strict
+ProtectProc=invisible
+RestrictSUIDSGID=yes
+RestrictNamespaces=yes
+CapabilityBoundingSet=
+RestrictAddressFamilies=AF_INET AF_UNIX AF_NETLINK
+IPAddressDeny=any
+IPAddressAllow=localhost 100.64.0.0/10
+MemoryMax=256M
+TasksMax=128
+
+[Install]
+WantedBy=multi-user.target

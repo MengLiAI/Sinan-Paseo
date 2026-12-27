@@ -6,7 +6,8 @@ base=/opt/sinan-live
 data=/var/lib/sinan-live
 config=/etc/sinan-live
 group=sinan-live
-accounts=(hub a b c d)
+(( $# > 0 )) || exit 2
+accounts=(hub "$@")
 umask 027
 if [[ ! -f "$base/.managed" ]]; then
   for d in "$base" "$data" "$config" /etc/systemd/system/sinan-live@.service; do

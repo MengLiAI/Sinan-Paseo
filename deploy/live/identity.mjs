@@ -45,7 +45,7 @@ export async function inspect() {
   child.stdin.on('error', () => child.kill());
   child.on('error', () => child.stdout.destroy());
   try {
-    send('initialize', 0, { clientInfo: { name: 'sinan', title: 'Sinan', version: '0.3.0' } });
+    send('initialize', 0, { clientInfo: { name: 'sinan', title: 'Sinan', version: '0.4.0' } });
     for await (const line of createInterface({ input: child.stdout })) {
       const response = JSON.parse(line);
       if (response.id === undefined) continue;
@@ -85,7 +85,7 @@ async function check(slot) {
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
   const [slot, mode] = process.argv.slice(2);
-  if (!/^[a-d]$/.test(slot) || process.env.HOME !== '/var/lib/sinan-live/' + slot || process.getuid() === 0) {
+  if (!slots.includes(slot) || process.env.HOME !== '/var/lib/sinan-live/' + slot || process.getuid() === 0) {
     process.exit(2);
   }
   if (mode === 'enroll') {

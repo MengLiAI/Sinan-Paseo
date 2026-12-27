@@ -14,7 +14,7 @@ const status = {
   blocked: '已暂停', uncertain: '待核实', failed: '未发出',
 };
 const fallback = {
-  offline: '设备离线', unpaired: '请先配对目标服务',
+  offline: '设备离线', unpaired: '需要管理员发放的执行端凭据',
   unsupported: '当前设备不支持跳转', navigationFailed: '跳转失败',
 };
 
@@ -136,7 +136,7 @@ export function DispatchScreen({ navigation, layout, theme }: PluginScreenProps)
       if (result.status === 'requested') return '已请求打开 ' + result.alias + ' 的会话';
       const { serverId, workspaceId, agentId } = result.address;
       if (kind === 'connected' && result.reason === 'unpaired') {
-        return '请先在此 Paseo 中添加执行端 ' + result.alias + '，再打开原会话';
+        return '使用管理员发放的凭据添加执行端 ' + result.alias + '，再打开原会话';
       }
       return [fallback[result.reason], result.alias, serverId, workspaceId, agentId].join(' · ');
     });
@@ -167,7 +167,7 @@ export function DispatchScreen({ navigation, layout, theme }: PluginScreenProps)
       </SettingsSection>
       {kind === 'connected' && <SettingsSection title={'账号 · 已核验 ' + options.length + ' / ' + (options.length + awaiting.length + blocked.length)}>
         {!!options.length && <SettingsRow label={'已核验　' + accountNames(options)} hint="派单前会再次核对身份和模型" />}
-        {!!awaiting.length && <SettingsRow label={'待登录　' + accountNames(awaiting)} hint="逐个授权完成后，点上方刷新" />}
+        {!!awaiting.length && <SettingsRow label={'待登录　' + accountNames(awaiting)} hint="账号持有人完成登录后刷新" />}
         {!!blocked.length && <SettingsRow label={'已暂停　' + accountNames(blocked)} hint="请检查执行端连接与账号绑定" />}
       </SettingsSection>}
       {inbox && <SettingsAction label="家里 Windows" hint="仅投递文本，由 Windows 用户确认"

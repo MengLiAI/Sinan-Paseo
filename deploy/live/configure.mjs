@@ -23,10 +23,10 @@ for (const [slot, port] of Object.entries(ports)) {
   if (!hub && !existsSync(dir + '/binding')) setting('binding', randomUUID());
   const path = home + '/paseo/config.json';
   const access = config + '/admin/' + slot;
-  const listen = '127.0.0.1:' + port + ',' + ip + ':' + port;
+  const listen = '127.0.0.1:' + port;
   const lines = [
     'PATH=' + (hub ? '' : base + '/runtime/node_modules/.bin:') + '/usr/bin:/bin',
-    'PASEO_WEB_UI_ENABLED=true',
+    'PASEO_WEB_UI_ENABLED=true', 'PASEO_LISTEN=' + listen,
   ];
   if (hub) lines.push('SINAN_MODE=connected', 'SINAN_HOME=' + home + '/sinan',
     'SINAN_CONFIG=' + dir + '/config.json', 'SINAN_SOCKET_DIR=/run');

@@ -19,7 +19,7 @@ export const messages = {
   occupied: '写入目标已占用，确认原任务结束后再试',
   denied: '授权被拒，已暂停',
   limited: '使用受限，已暂停',
-  notEnrolled: '请先在 Mac 上为此环境完成官方授权',
+  notEnrolled: '等待账号持有人完成官方登录',
   identity: '请先核验原账号身份',
   server: '服务编号与登记不符',
   workspace: '工作区不存在或目录与登记不符',

@@ -1,5 +1,5 @@
 #!/bin/bash
-# 本人使用。所有密码通过 SSH 临时读取。请只在 OpenAI 官方页面输入设备码。
+# 管理员本人使用。仅在明确选择复制时经 SSH 读取密码。请只在 OpenAI 官方页面输入设备码。
 set -euo pipefail
 host='__HOST__'
 ssh_cmd=(/usr/bin/ssh -n -T -F /dev/null __IDENTITY__ -o BatchMode=yes
@@ -8,21 +8,18 @@ ssh_cmd=(/usr/bin/ssh -n -T -F /dev/null __IDENTITY__ -o BatchMode=yes
   -o "KnownHostsCommand=/bin/echo __HOST__ __HOST_KEY__" "__USER__@$host")
 safe='test "$(hostname)" = __TARGET__ && '
 enroll='sudo -n /usr/bin/flock -n /run/sinan-enroll.lock /usr/bin/node /opt/sinan-live/tools/enroll.mjs'
+slots=(__SLOTS__)
+ports=(__PORTS__)
 function sinan_status() {
-  "${ssh_cmd[@]}" "${safe}systemctl is-active --quiet sinan-live@hub.service && for i in a b c d; do $enroll \"\$i\" check || exit 1; done"
+  "${ssh_cmd[@]}" "${safe}systemctl is-active --quiet sinan-live@hub.service && for i in __SLOTS__; do $enroll \"\$i\" check || exit 1; done"
 }
 function sinan_connect() {
   local slot="$1" port="$2" action="${3:-copy}" password
-  local preflight="systemctl is-active --quiet sinan-live@${slot}.service"
-  if [[ $slot != hub ]]; then
-    preflight+=" && sudo -n test -f /etc/sinan-live/$slot/identity.json && $enroll $slot check >/dev/null"
-  fi
-  if ! password=$("${ssh_cmd[@]}" "${safe}${preflight} && sudo -n cat /etc/sinan-live/admin/$slot") ||
+  if ! password=$("${ssh_cmd[@]}" "${safe}sudo -n /opt/sinan-live/bin/sinan copy $slot") ||
     [[ ! "$password" =~ ^[A-Za-z0-9_-]{32}$ ]]; then
     echo '未能取得连接口令。请检查 Tailscale、服务状态和账号授权。' >&2
     return 1
   fi
-  if [[ ${check_only:-0} == 1 ]]; then unset password; return 0; fi
   printf '%s' "$password" | /usr/bin/pbcopy || { echo '复制失败，请检查剪贴板' >&2; return 1; }
   unset password
   printf '已复制 Paseo 密码。Host 填 %s，端口填 %s，SSL 关闭，密码框按 ⌘V。\n' "$host" "$port"
@@ -33,8 +30,6 @@ function sinan_connect() {
   esac
 }
 if [[ "${1:-}" == --check ]]; then
-  check_only=1
-  sinan_connect hub __HUB__
   sinan_status
   echo '检查完毕。没有发起登录、写剪贴板或打开浏览器。'
   exit 0
@@ -42,30 +37,36 @@ fi
 printf '\n司南 · __TARGET__ 真实环境\n'
 echo '首次连接请在 Paseo 设置中添加服务器，选择直接连接。已添加过可直接点侧栏「司南」。'
 echo '不要在已连接家里 Windows 的同一客户端添加中枢。'
-sinan_connect hub __HUB__ app || :
-echo 'A、B、C、D 为本人持有的四个不同 ChatGPT 账号。按字母逐个登录。'
-echo '设备码只输入官方网页，切勿发给任何人。若出现 403 或设备限制，请停止。'
+echo '仅限管理员。先在主机授权设备，按需复制对应服务的密码'
+echo '设备码只输入官方网页。若出现 403 或设备限制，请停止'
+for index in "${!slots[@]}"; do
+  printf '%s  %s  端口 %s\n' "$((index+1))" "${slots[$index]}" "${ports[$index]}"
+done
 while true; do
-  printf '\nA / B / C / D  登录指定账号     S  查看身份状态\nP  打开 App 并复制调度密码     H  网页版     Q  退出\n1 / 2 / 3 / 4  复制对应执行端的 Paseo 密码，供添加服务器\n请选择并回车  '
+  printf '\n登录账号请输 +名称，复制执行端密码请输序号\nS  核验状态    P  复制中枢密码并打开 App    H  网页版    Q  退出\n请选择并回车  '
   IFS= read -r answer || exit 0
+  answer=$(printf '%s' "$answer" | LC_ALL=C tr 'A-Z' 'a-z')
   case "$answer" in
-    a|A|b|B|c|C|d|D)
-      slot=$(printf '%s' "$answer" | tr ABCD abcd)
-      printf '即将授权 %s，请确认当前浏览器选择了对应账号。\n' "$slot"
-      echo '在 ChatGPT 设置的安全选项开启设备代码登录，打开下方官方网址并完成确认。'
-      if ! "${ssh_cmd[@]}" "${safe}$enroll $slot login"; then
-        echo '授权未完成，流程已停。请保留错误提示，切勿发送设备码。'
-        read -r -p '按回车退出。' _ || true
-        exit 1
-      fi ;;
-    p|P) sinan_connect hub __HUB__ app || : ;;
-    h|H) sinan_connect hub __HUB__ web || : ;;
-    1) sinan_connect a __A__ || : ;;
-    2) sinan_connect b __B__ || : ;;
-    3) sinan_connect c __C__ || : ;;
-    4) sinan_connect d __D__ || : ;;
-    s|S) sinan_status || { echo '核验暂停，请检查服务或官方提示。'; exit 1; } ;;
-    q|Q) exit 0 ;;
-    *) echo '请输入菜单上显示的字母或数字。' ;;
+    p) sinan_connect hub __HUB__ app || : ;;
+    h) sinan_connect hub __HUB__ web || : ;;
+    s) sinan_status || { echo '核验暂停，请检查服务或官方提示。'; exit 1; } ;;
+    q) exit 0 ;;
+    *)
+      for index in "${!slots[@]}"; do
+        slot=${slots[$index]}
+        if [[ "$answer" == "$((index+1))" ]]; then
+          sinan_connect "$slot" "${ports[$index]}" || :
+          continue 2
+        fi
+        if [[ "$answer" == "+$slot" || "$answer" == "$slot" ]]; then
+          printf '即将授权 %s，请确认当前浏览器选择了对应账号。\n' "$slot"
+          if ! "${ssh_cmd[@]}" "${safe}$enroll $slot login"; then
+            echo '授权未完成，流程已停。请保留错误提示，切勿发送设备码。'
+            exit 1
+          fi
+          continue 2
+        fi
+      done
+      echo '请按菜单选择' ;;
   esac
 done

@@ -13,7 +13,7 @@ export function loadConfig(path: string | undefined): Config {
 // 每次派单和导航都向执行用户核验。只接受固定绑定的本地应答，不将身份字段传给页面。
 export async function verifySlot(target: Target, directory: string, timeoutMs: number): Promise<Observation> {
   const unknown: Observation = { state: 'online', bindingId: null, load: 0 };
-  if (!/^[A-Z]$/.test(target.alias) || !isAbsolute(directory)) return unknown;
+  if (!/^[A-Z][A-Z0-9]{0,15}$/.test(target.alias) || !isAbsolute(directory)) return unknown;
   const path = join(directory, 'sinan-verify-' + target.alias.toLowerCase() + '.sock');
   try {
     const meta = lstatSync(path);

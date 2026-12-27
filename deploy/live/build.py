@@ -10,7 +10,7 @@ import tarfile
 import zipfile
 
 ROOT = Path(__file__).resolve().parents[2]
-OUT = ROOT / 'tmp/portable/packages'
+OUT = ROOT / 'tmp/portable' / json.loads((ROOT / 'package.json').read_text())['version'] / 'packages'
 META = 'package.json paseo-plugin.json OVERVIEW.md index.server.ts index.client.tsx'.split()
 HUB = META + """
 client/handoff.tsx client/open.ts client/screen.tsx shared/contracts.ts
@@ -18,6 +18,7 @@ server/dispatcher.ts server/handoff.ts server/live.ts server/paseo.ts server/pol
 server/runtime.ts server/simulation.ts server/store.ts server/trial-history.ts server/trial-provider.ts
 """.split() + ['deploy/live/' + path for path in """
 setup.sh prepare.sh bootstrap.sh activate.sh sinan hub.conf Mac.command.in
+access.mjs gateway.mjs sinan-gateway.service
 settings.json sinan-live@.service sinan-verify@.service sinan-verify@.socket
 configure.mjs connect.mjs enroll.mjs identity.mjs launcher.mjs paths.mjs smoke.mjs
 """.split()]

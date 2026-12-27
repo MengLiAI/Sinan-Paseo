@@ -1,4 +1,4 @@
-# 司南安装指南 · v0.3.0
+# 司南安装指南 · v0.4.0
 
 一次只安装一个指定角色。已有中枢的普通客户端请看最后一节。不要在同一 Paseo 客户端接入需要相互隔离的中枢与家庭 Windows。
 
@@ -18,7 +18,7 @@ git:MengLiAI/Sinan-Paseo:inbox
 ```
 
 ```powershell
-paseo plugin install git:MengLiAI/Sinan-Paseo:inbox --ref v0.3.0 --home "$HOME\.paseo"
+paseo plugin install git:MengLiAI/Sinan-Paseo:inbox --ref v0.4.0 --home "$HOME\.paseo"
 paseo plugin ls sinan-inbox --home "$HOME\.paseo"
 ```
 
@@ -34,7 +34,7 @@ paseo plugin ls sinan-inbox --home "$HOME\.paseo"
 在独立的本机 Paseo 设置 → 插件 → 插件来源填 `git:MengLiAI/Sinan-Paseo`，或使用 CLI。仅用于体验调度，不需要订阅。不要安装到已由安装包管理的中枢或仅收件的 Windows。未配置真实环境时使用内存模拟，重启后清空。
 
 ```bash
-paseo plugin install git:MengLiAI/Sinan-Paseo --ref v0.3.0 --home "$HOME/.paseo"
+paseo plugin install git:MengLiAI/Sinan-Paseo --ref v0.4.0 --home "$HOME/.paseo"
 paseo plugin ls sinan --home "$HOME/.paseo"
 ```
 
@@ -42,38 +42,64 @@ paseo plugin ls sinan --home "$HOME/.paseo"
 
 ## 新 Linux 中枢
 
-仅用于已获管理员授权的新主机。需要 x86_64 Linux、systemd、系统路径中的 Node.js 22.18 以上、npm、curl、Tailscale 已连接及 npm 官方源可达。中枢使用五个独立服务，默认端口 17680 至 17684。限定本人受信设备访问，禁用公网转发。密码、绑定、项目和会话不随安装包迁移。
+仅用于已获管理员授权的新主机。需要 x86_64 Linux、systemd、系统路径中的 Node.js 22.18 以上、npm、curl、Tailscale 已连接及 npm 官方源可达。每个执行端单独运行 Paseo，另有调度端和私网准入服务。Tailscale 须支持 [whois --json](https://tailscale.com/docs/reference/tailscale-cli#whois)。限定本人受信设备访问，禁用公网转发。密码、绑定、项目和会话不随安装包迁移。
 
 在全新空目录下载对应版本与校验文件。校验值防止文件损坏，信任仍取决于发布来源。管理员可先审阅仓库中的 [安装脚本](deploy/live/setup.sh)和 [打包程序](deploy/live/build.py)。不要把网络返回值直接交给 root 执行。
 
 ```bash
 set -eu
-base=https://github.com/MengLiAI/Sinan-Paseo/releases/download/v0.3.0
-file=Sinan-Linux-0.3.0.run
+base=https://github.com/MengLiAI/Sinan-Paseo/releases/download/v0.4.0
+file=Sinan-Linux-0.4.0.run
 curl -fLsS --proto '=https' --proto-redir '=https' -o "$file" "$base/$file"
 curl -fLsS --proto '=https' --proto-redir '=https' -o SHA256SUMS "$base/SHA256SUMS"
-grep -E '^[a-f0-9]{64}  Sinan-Linux-0\.3\.0\.run$' SHA256SUMS | sha256sum -c -
+grep -E '^[a-f0-9]{64}  Sinan-Linux-0\.4\.0\.run$' SHA256SUMS | sha256sum -c -
 bash "$file" --verify
-bash "$file" --check
+bash "$file" --check --accounts 6
 ```
 
-预检通过，且已明确授权在目标机安装系统服务后，执行一条安装命令。已有完整安装时默认退出，不替换原配置。
+示例为 6 个账号，按实际数量修改预检和安装命令中的数字。安装需要管理员权限，请确认主机和端口后执行。
 
 ```bash
-sudo bash Sinan-Linux-0.3.0.run
+sudo bash Sinan-Linux-0.4.0.run --accounts 6
 ```
 
-- 安装独立 Paseo 0.18.2、Codex CLI 0.180.0、调度插件与四个执行环境。程序在 `/opt/sinan-live`，管理配置在 `/etc/sinan-live`，状态在 `/var/lib/sinan-live`。从 npm 获取运行依赖，顶层版本固定。无须重启原有 Paseo。不要把现有登录目录复制进来。
-- 运行 `sudo /opt/sinan-live/bin/sinan info` 查看私网接入信息，用 `sudo /opt/sinan-live/bin/sinan status` 核对服务。由本人在私人终端运行 `sudo /opt/sinan-live/bin/sinan login a`，依次使用本人持有并有权使用的独立账号进行官方授权。不要让 Agent 代为授权。收到 403、设备或订阅限制立即停止，不切换账号重试。
-- 首次安装默认不启用收件服务。网络隔离验收后，仅在获准的维护窗口使用 `sudo bash Sinan-Linux-0.3.0.run --upgrade --inbox <收件电脑的Tailscale-IPv4>`，替换尖括号内容。关闭用 `--upgrade --inbox off`。显式升级会重启独立调度服务，先确认没有在途任务。插件启动失败会尝试回退旧插件和收件配置，工具、服务定义与数据库不自动回退。
-- 停用中枢前先清点任务和保留数据。仅在维护窗口停止对应的 `sinan-live@hub`、四个 `sinan-live@<字母>` 与 `sinan-verify@<字母>.socket` 和核验服务。不要自动删除账号或状态目录。
+- `--accounts N` 接受正整数。按顺序创建 A 到 Z，之后是 ACCT27、ACCT28 等。默认中枢端口为 17680，执行端依次分配，始终跳过收件箱的 17685。以 6 个为例，E 使用 17686，F 使用 17687。省略参数时使用 [settings.json](deploy/live/settings.json) 的示例清单。实际容量受空闲端口、系统资源及账号使用资格限制。
+- 程序位于 `/opt/sinan-live`，管理配置位于 `/etc/sinan-live`，状态位于 `/var/lib/sinan-live`。安装过程从 npm 获取 Paseo 0.18.2 和 Codex CLI 0.180.0。每个执行端有独立的 Linux 用户、身份绑定、密码和工作目录。请勿复制其他登录目录。
+- 运行 `sudo /opt/sinan-live/bin/sinan info` 查看服务清单和端口。账号持有人亲自在可信终端执行 `sudo /opt/sinan-live/bin/sinan login a`，逐个替换为对应的小写名称，完成官方登录。用 `sudo /opt/sinan-live/bin/sinan status` 核验。遇到 403、设备或订阅限制立即停止，不换号重试。
 
-## 已有中枢的普通客户端
+## 管理员管理设备
 
-无需安装本机插件。在受信设备用 [Paseo 添加服务器 → 直接连接](https://paseo.sh/docs/server/remote-access)，填中枢 Tailscale IPv4 和 17680，对应私网部署不勾选 SSL。首次使用该服务的 Paseo 密码。打开「司南」手动选择账号或查看推荐。打开已有会话还需按需连接对应执行端，A 至 D 分别为 17681 至 17684，密码相互独立。请勿通过聊天或 URL 传递口令。
+**新中枢的远程设备清单初始为空。** 仅主机管理员能操作清单。客户端没有申请接口，也不会发出审批通知。账号本人登录 Codex、管理员授权设备及该设备使用 Paseo 密码是三个独立步骤。
 
-管理员可以从已验证 SSH 主机密钥且可执行相应 sudo 命令的个人 Mac 使用下列管道复制口令。先设置 `TARGET` 为本人的 SSH 目标，仅通过个人终端操作，避免剪贴板同步并在用后清除。其他设备使用本人可信的私密传递方式。
+1. 仅在受信任的 Tailscale 网络使用。管理员核对设备归属和私网 IPv4，先用 [Tailscale 规则](https://tailscale.com/docs/features/access-control/grants)收紧网络范围。在管理员终端设置 `DEVICE`，取值为本人设备的 Tailscale IPv4。不要授权收件电脑。
+2. 确认需要的服务后主动放行。下列示例授权中枢和 A。重复执行 `grant` 会替换该设备全部授权，服务名区分大小写。**中枢 hub 可以间接使用所有已接入账号。** 只允许连接某个执行端时，仅授权该执行端，不交付中枢密码。Paseo 可操作相应用户的文件与终端，仅限本人可信设备。
+
+```bash
+sudo /opt/sinan-live/bin/sinan grant "${DEVICE:?}" hub a
+sudo /opt/sinan-live/bin/sinan devices
+```
+
+3. 管理员通过受信渠道单独交付对应的 Paseo 密码。下例只适用于已验证 SSH 主机密钥并能运行对应 sudo 命令的本人 Mac，`TARGET` 为管理员 SSH 目标。按需将 `hub` 换成执行端小写名称。请避免剪贴板同步和历史记录，用完立即清除。禁止通过聊天、URL 或源码传递密码。
 
 ```bash
 ssh -T -o StrictHostKeyChecking=yes "${TARGET:?}" 'sudo -n /opt/sinan-live/bin/sinan copy hub' | pbcopy
 ```
+
+4. 撤销时运行下行命令。撤销会断开该设备经网关建立的连接，不删除任务或终止已在运行的工作。设备遗失或口令泄露时还应从私网移除该设备、核对其他授权并更换受影响的密码。
+
+```bash
+sudo /opt/sinan-live/bin/sinan revoke "${DEVICE:?}"
+```
+
+私网入口只转发列入清单、地址和 Tailscale 节点身份均匹配的服务连接。每次新连接核对来源，身份服务不可用时拒绝连接。Paseo 继续验证本服务密码。清单只保存设备地址、节点标识和服务名。地址变化后先撤销旧条目，再核对设备并发放授权。清单控制设备到服务的访问，同机用户共享设备身份。回环访问、主机管理员和独立 SSH 隧道不经过此网关，请保护主机本身，禁止其他代理及公网转发。
+
+## 已有中枢的普通客户端
+
+无需安装本机插件。等管理员提供地址、端口和密码后，在受信设备用 [Paseo 添加服务器 → 直接连接](https://paseo.sh/docs/server/remote-access)。当前私网 HTTP 部署不勾选 SSL。打开「司南」手动选择账号或查看推荐。打开已有会话需要对应执行端的授权和独立密码。缺少授权时停止，客户端无法发起申请。
+
+## 升级与停用
+
+- 安装器检测到完整实例后默认退出。显式升级使用 `sudo bash Sinan-Linux-0.4.0.run --upgrade`。请先核对发布来源和校验值，保留独立管理员 SSH 通道，确认没有在途任务或登录，并安排维护窗口。升级会重启司南服务并断开连接。沿用已安装的账号数、端口、工作区、密码和绑定。禁止在升级时改写账号数量。更改现有主机的账号数需要单独迁移。
+- 从旧版首次升级，原密码仍然有效，**远程设备需由管理员重新放行**。升级成功后核实每个 Paseo 只监听回环，私网同端口由 `sinan-gateway.service` 接管。先验证未授权设备被拒，再授权可信设备。若失败，保持私网入口关闭并检查本机监听和服务状态。插件启动失败会尝试回退旧插件与收件配置，工具、服务定义及数据库不自动回退。
+- 收件服务默认关闭。网络隔离验收后，可在升级命令后加 `--inbox <收件设备的私网 IPv4>`，关闭用 `--inbox off`。收件设备与调度授权设备互斥。安装器不会修改防火墙或 Tailscale 策略。
+- 停用前先清点任务并保留数据。先停私网入口，在维护窗口停止调度端 `sinan-live@hub`、各执行端 `sinan-live@<名称>`、`sinan-verify@<名称>.socket` 与核验服务。保留账号和状态目录。

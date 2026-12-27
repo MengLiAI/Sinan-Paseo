@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { isIPv4 } from 'node:net';
-import { ports } from './paths.mjs';
+import { ports, slots } from './paths.mjs';
 
 const [ip, algorithm, key, target, user, identity = 'default'] = process.argv.slice(2);
 const name = value => typeof value === 'string' && /^[A-Za-z0-9][A-Za-z0-9_.-]*$/.test(value);
@@ -11,6 +11,8 @@ const options = identity === 'default' ? '' : '-o IdentitiesOnly=yes -i "$HOME/.
 let script = readFileSync(new URL('Mac.command.in', import.meta.url), 'utf8')
   .replaceAll('__HOST__', ip).replace('__HOST_KEY__', algorithm + ' ' + key)
   .replaceAll('__TARGET__', target).replace('__USER__', user).replace('__IDENTITY__', options);
-for (const [name, port] of Object.entries(ports)) script = script.replaceAll('__' + name.toUpperCase() + '__', String(port));
+script = script.replaceAll('__SLOTS__', slots.join(' '))
+  .replaceAll('__PORTS__', slots.map(slot => ports[slot]).join(' '))
+  .replaceAll('__HUB__', String(ports.hub));
 if (/__[A-Z_]+__/.test(script)) throw new Error('端口未配置');
 process.stdout.write(script);
